@@ -73,5 +73,17 @@ union Color {
   };
 };
 
+struct GameInput {
+  int CursorX;
+  int CursorY;
+
+  b32 Buttons[32];
+};
+
 void game_update_and_render(FrameBuffer *fb, SoundBuffer *sb, u64 time);
 
+void r_draw_pixel(FrameBuffer *fb, int x, int y, Color c);
+void r_draw_pixel(FrameBuffer *fb, int x, int y, u32 color);
+void r_draw_rectangle(FrameBuffer *fb, int x0, int y0, int x1, int y1, Color c);
+void r_clear(FrameBuffer *fb, Color c);
+void r_draw_circle(FrameBuffer *fb, int cx, int cy, int radius, Color c);

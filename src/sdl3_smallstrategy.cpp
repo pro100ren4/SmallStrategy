@@ -91,41 +91,13 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  /* SDL_OpenAudioDeviceStream starts the device paused. You have to tell it to start! */
   SDL_ResumeAudioStreamDevice(stream);
 
 
   bool running = true;
   SDL_Event event;
-
+  int queued = 0;
   while (running) {
-
-
-
-    // FIXME: Починить вывод звука.
-    const int bytes_per_frame =
-      (SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 2 * (int)sizeof(f32);
-    int queued = SDL_GetAudioStreamQueued(stream);
-    int need_bytes = bytes_per_frame - queued;
-    if (need_bytes < 0) need_bytes = 0;
-
-    soundbuffer.count = need_bytes / sizeof(f32);
-
-    printf("bps %d, bytes to fill %d, queued %d\n", bytes_per_frame, need_bytes, queued);
-
-    // u64 time = SDL_GetTicks();
-
-
-    static int sample_index = 0;
-    f32 volume = 0.03f;  
-    int frequency = 440;  
-
-    for (int i = 0; i < soundbuffer.count; i++) { 
-      f32 t = (f32)sample_index / SAMPLE_RATE;
-      soundbuffer.data[i] = volume * sinf(2 * SDL_PI_F * frequency * t);
-      sample_index++;
-    }
-    sample_index %= SAMPLE_RATE;
 
     u64 frame_start_ns = SDL_GetTicksNS();
 
@@ -139,9 +111,40 @@ int main(int argc, char* argv[]) {
 
     u64 ticks = SDL_GetTicks();
 
-
-
     game_update_and_render(&framebuffer, &soundbuffer, ticks);
+
+#if 0
+    {
+      // FIXME: Ебанный рот этого казино блять. У аудио системы непостоянная
+      // скорость вопспроизведения из-за чего хуй поймешь сколько надо
+      // дописывать сэмплов в буфер звука. Проблема еще в том, что неясно,
+      // когда лучше записывать сэмплы в буфер. ААААААААААААА!!!
+      // -- Ren4 (16.12.2026)
+      const int bytes_per_frame =
+        (SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 6 * (int)sizeof(f32);
+      int queued_prev = queued; 
+      queued = SDL_GetAudioStreamQueued(stream);
+      int need_bytes = bytes_per_frame;
+      if (need_bytes < 0) need_bytes = 0;
+
+      soundbuffer.count = need_bytes / sizeof(f32);
+
+      // printf("bps %d, bytes to fill %d, queued %d\n", bytes_per_frame, need_bytes, queued);
+      u64 frame_elapsed_ns_before_update = SDL_GetTicksNS() - frame_start_ns;  
+      printf("vel %f delta %d elapsed %f \n", (queued / (f32)queued_prev), queued - queued_prev, frame_elapsed_ns_before_update / 1000000.f);
+
+      static int sample_index = 0;
+      f32 volume = 0.03f;  
+      int frequency = 440;  
+
+      for (int i = 0; i < soundbuffer.count; i++) { 
+        f32 t = (f32)sample_index / SAMPLE_RATE;
+        soundbuffer.data[i] = volume * sinf(2 * SDL_PI_F * frequency * t);
+        sample_index++;
+      }
+      sample_index %= SAMPLE_RATE;
+    }
+#endif
 
     SDL_UpdateTexture(
         texture,
@@ -167,6 +170,9 @@ int main(int argc, char* argv[]) {
     //        frame_elapsed_ns_after_sleep / 1000000.0,
     //        frame_elapsed_ns / 1000000.0,
     //        FRAME_TIME_NS / 1000000.0);
+    
+    
+
   }
 
   SDL_DestroyTexture(texture);
