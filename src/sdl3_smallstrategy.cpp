@@ -100,6 +100,33 @@ int main(int argc, char* argv[]) {
 
   while (running) {
 
+
+
+    // FIXME: Починить вывод звука.
+    const int bytes_per_frame =
+      (SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 2 * (int)sizeof(f32);
+    int queued = SDL_GetAudioStreamQueued(stream);
+    int need_bytes = bytes_per_frame - queued;
+    if (need_bytes < 0) need_bytes = 0;
+
+    soundbuffer.count = need_bytes / sizeof(f32);
+
+    printf("bps %d, bytes to fill %d, queued %d\n", bytes_per_frame, need_bytes, queued);
+
+    // u64 time = SDL_GetTicks();
+
+
+    static int sample_index = 0;
+    f32 volume = 0.03f;  
+    int frequency = 440;  
+
+    for (int i = 0; i < soundbuffer.count; i++) { 
+      f32 t = (f32)sample_index / SAMPLE_RATE;
+      soundbuffer.data[i] = volume * sinf(2 * SDL_PI_F * frequency * t);
+      sample_index++;
+    }
+    sample_index %= SAMPLE_RATE;
+
     u64 frame_start_ns = SDL_GetTicksNS();
 
     while (SDL_PollEvent(&event)) {
@@ -113,24 +140,8 @@ int main(int argc, char* argv[]) {
     u64 ticks = SDL_GetTicks();
 
 
-    // FIXME: Починить вывод звука.
-    soundbuffer.count = 
-      (int)((SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 8) - SDL_GetAudioStreamQueued(stream);
+
     game_update_and_render(&framebuffer, &soundbuffer, ticks);
-
-    printf("samples to fill %d\n", soundbuffer.count);
-    
-    static int sample_index = 0;
-    f32 volume = 0.03f;  
-    int frequency = 440;  
-
-    for (int i = 0; i < soundbuffer.count; i++) { 
-      f32 t = (f32)sample_index / SAMPLE_RATE;
-      soundbuffer.data[i] = volume * sinf(2 * SDL_PI_F * frequency * t);
-      sample_index++;
-    }
-
-    sample_index %= SAMPLE_RATE;
 
     SDL_UpdateTexture(
         texture,
