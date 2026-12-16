@@ -5,7 +5,7 @@ set "ROOT=%~dp0"
 set "SDL=%ROOT%vendor\SDL3-3.4.22"
 set "OUT=%ROOT%build"
 
-set CommonCompilerFlags=/nologo /std:c++20 /EHsc /Zi /Od /MTd /W4 /D_CRT_SECURE_NO_WARNINGS
+set CommonCompilerFlags=/nologo /std:c++20 /EHsc /Zi /Od /MTd /W4 /wd4201 /D_CRT_SECURE_NO_WARNINGS
 set IncludeFlags=/I%SDL%\include
 set OutputFlags=/Fe:%OUT%\sstrat.exe /Fo:%OUT%\\ /Fd:%OUT%\sstrat.pdb
 set LinkerFlags=/link /DEBUG:FULL /INCREMENTAL:NO /LIBPATH:%SDL%\lib\x64 SDL3.lib user32.lib shell32.lib advapi32.lib

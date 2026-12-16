@@ -1,36 +1,31 @@
 #include "sdl3_smallstrategy.h"
 
 #include <cstdint>
+#include <cstdio>
 
 #include <SDL3/SDL.h>
 
 #include "smallstrategy.h"
 
-#define FRAME_TIME_NS (1000000000/60)
 
 // TODO:
-// - Функции для работы с файлами
-// - Ввод пользователя с клавиатуры и мыши
 
-static const int WIDTH = 1280;
-static const int HEIGHT = 720;
-static u32 framebuffer_data[WIDTH * HEIGHT];
-
-#define SAMPLE_RATE 48000
-#define CHANNELS_NUMBER 2 
-#define SAMPLE_SIZE sizeof(i16)
+static u32 framebuffer_data[SCREEN_WIDTH * SCREEN_HEIGHT];
 
 // NOTE: Здесь места на 1 секунду звука или на 60/30 кадров игры. Учитывая, что
 // мы будем записывать туда данные каждый кадр, то как будто этого должно
 // хватить
-i16 soundbuffer_data[SAMPLE_RATE * CHANNELS_NUMBER];
+f32 soundbuffer_data[SAMPLE_RATE * CHANNELS_NUMBER];
 
 int main(int argc, char* argv[]) {
 
+  (void)argc;
+  (void)argv;
+
   FrameBuffer framebuffer = {};
   framebuffer.pixels = framebuffer_data;
-  framebuffer.width = WIDTH;
-  framebuffer.height = HEIGHT;
+  framebuffer.width =  SCREEN_WIDTH;
+  framebuffer.height = SCREEN_HEIGHT;
 
   SoundBuffer soundbuffer = {};
   soundbuffer.data = soundbuffer_data;
@@ -45,8 +40,8 @@ int main(int argc, char* argv[]) {
 
   SDL_Window* window = SDL_CreateWindow(
       "SDL3 Software Renderer",
-      WIDTH,
-      HEIGHT,
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT,
       SDL_WINDOW_RESIZABLE);
 
   if (!window) {
@@ -68,8 +63,8 @@ int main(int argc, char* argv[]) {
       renderer,
       SDL_PIXELFORMAT_RGBA32,
       SDL_TEXTUREACCESS_STREAMING,
-      WIDTH,
-      HEIGHT);
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT);
 
   if (!texture) {
     SDL_Log("SDL_CreateTexture failed: %s", SDL_GetError());
@@ -80,9 +75,9 @@ int main(int argc, char* argv[]) {
   }
 
   SDL_AudioSpec spec;
-  spec.channels = 2;
-  spec.format = SDL_AUDIO_S16LE;
-  spec.freq = 48000;
+  spec.channels = CHANNELS_NUMBER;
+  spec.format = SDL_AUDIO_F32;
+  spec.freq = SAMPLE_RATE;
 
   SDL_AudioStream *stream = NULL;
   stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
@@ -117,19 +112,31 @@ int main(int argc, char* argv[]) {
 
     u64 ticks = SDL_GetTicks();
 
-    // NOTE: Мы даем обещание, что игра НИКОГДА не будет работать с частотой
-    // менее 60 кадров поэтому, количество сэмплов для каждого вызова
-    // game_update_and_render равно 1/60 * 48000. Это еще можно умножить на 2
-    // для безописаности ?
-    // TODO: Посчитать сколько надо сэмплов для текущего кадра
-    soundbuffer.count = (int) (1.f / 60 * 48000);
+
+    // FIXME: Починить вывод звука.
+    soundbuffer.count = 
+      (int)((SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 8) - SDL_GetAudioStreamQueued(stream);
     game_update_and_render(&framebuffer, &soundbuffer, ticks);
+
+    printf("samples to fill %d\n", soundbuffer.count);
+    
+    static int sample_index = 0;
+    f32 volume = 0.03f;  
+    int frequency = 440;  
+
+    for (int i = 0; i < soundbuffer.count; i++) { 
+      f32 t = (f32)sample_index / SAMPLE_RATE;
+      soundbuffer.data[i] = volume * sinf(2 * SDL_PI_F * frequency * t);
+      sample_index++;
+    }
+
+    sample_index %= SAMPLE_RATE;
 
     SDL_UpdateTexture(
         texture,
         nullptr,
         framebuffer.pixels,
-        WIDTH * 4);
+        SCREEN_WIDTH * 4);
 
     SDL_RenderClear(renderer);
     SDL_RenderTexture(renderer, texture, nullptr, nullptr);
@@ -144,6 +151,11 @@ int main(int argc, char* argv[]) {
     if (frame_elapsed_ns < FRAME_TIME_NS) {
         SDL_DelayNS(FRAME_TIME_NS - frame_elapsed_ns);
     }
+    u64 frame_elapsed_ns_after_sleep = SDL_GetTicksNS() - frame_start_ns;  
+    // printf("dt: %.4f, frame time: %.4f, FRAME_TIME %.4f\n",
+    //        frame_elapsed_ns_after_sleep / 1000000.0,
+    //        frame_elapsed_ns / 1000000.0,
+    //        FRAME_TIME_NS / 1000000.0);
   }
 
   SDL_DestroyTexture(texture);

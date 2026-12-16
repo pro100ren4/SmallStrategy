@@ -18,8 +18,24 @@
  *   SDL_PutAudioStreamData(stream, samples, sizeof (samples));
  * }
  * ```
+ * - Функции для работы с файлами
+ * - Ввод пользователя с клавиатуры и мыши
  * - 
  */
+
+#define FPS 30
+#define FRAME_TIME_NS (1000000000 / FPS)
+
+#define SCREEN_WIDTH 1920 / 2
+#define SCREEN_HEIGHT 1080 / 2 
+
+#define SAMPLE_RATE 48000
+#define CHANNELS_NUMBER 1
+#define SAMPLE_SIZE_BYTES 2 
+
+#define ArraySize(array) (sizeof(array) / sizeof(array[0])
+#define Assert(expr) if (!(expr)) { *((int *)0) = 0; }
+
 
 #include <cstdint>
 typedef int8_t  i8;
@@ -37,7 +53,6 @@ typedef double f64;
 
 typedef int32_t b32;
 
-#define Assert(expr) if (!(expr)) { *((int *)0) = 0; }
 
 struct FrameBuffer { 
   u32 *pixels = NULL;
@@ -46,13 +61,13 @@ struct FrameBuffer {
 };
 
 struct SoundBuffer { 
-  i16 *data = NULL;
+  f32 *data = NULL;
   int capacity = 0;
   int count = 0;
 };
 
 union Color {
-  u32 data;
+  u32 data; // 0x AA BB GG RR
   struct {
     u8 r, g, b, a;
   };
