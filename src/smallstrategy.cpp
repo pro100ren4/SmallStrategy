@@ -4,11 +4,7 @@
 
 #define M_PI 3.14159265358979323846 
 
-void r_draw_pixel(FrameBuffer *fb, int x, int y, Color c);
-void r_draw_pixel(FrameBuffer *fb, int x, int y, u32 color);
-void r_draw_rectangle(FrameBuffer *fb, int x0, int y0, int x1, int y1, Color c);
-void r_clear(FrameBuffer *fb, Color c);
-void r_draw_circle(FrameBuffer *fb, int cx, int cy, int radius, Color c);
+
 
 void r_draw_pixel(FrameBuffer *fb, int x, int y, Color c) {
   if (x < 0 || x >= fb->width || y < 0 || y >= fb->height)
