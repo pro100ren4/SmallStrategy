@@ -2,25 +2,9 @@
 
 /**
  * TODO:
- * - Ввод с геймпада
- * - Вывод звука
- * ```c
- * if (SDL_GetAudioStreamQueued(stream) < minimum_audio) {
- *   static float samples[512]; 
- *   int i;
- *   for (i = 0; i < SDL_arraysize(samples); i++) {
- *     const int freq = 440;
- *     const float phase = current_sine_sample * freq / 8000.0f;
- *     samples[i] = SDL_sinf(phase * 2 * SDL_PI_F);
- *     current_sine_sample++;
- *   }
- *   current_sine_sample %= 8000;
- *   SDL_PutAudioStreamData(stream, samples, sizeof (samples));
- * }
- * ```
+ * - Исправить синхронизацию звука в платформенном уровне
  * - Функции для работы с файлами
- * - Ввод пользователя с клавиатуры и мыши
- * - 
+ * - Ввод пользователя с клаво-мыши / контроллера
  */
 
 #define FPS 30
@@ -60,7 +44,7 @@ struct FrameBuffer {
   int height = 0;
 };
 
-struct SoundBuffer { 
+struct GameSoundBuffer { 
   f32 *data = NULL;
   int capacity = 0;
   int count = 0;
@@ -73,14 +57,18 @@ union Color {
   };
 };
 
-struct GameInput {
-  int CursorX;
-  int CursorY;
-
-  b32 Buttons[32];
+struct ButtonState {
+  b32 pressed;
 };
 
-void game_update_and_render(FrameBuffer *fb, SoundBuffer *sb, u64 time);
+struct GameInput {
+  int cursor_x;
+  int cursor_y;
+
+  ButtonState buttons[32];
+};
+
+void game_update_and_render(FrameBuffer *fb, GameSoundBuffer *sb, u64 time);
 
 void r_draw_pixel(FrameBuffer *fb, int x, int y, Color c);
 void r_draw_pixel(FrameBuffer *fb, int x, int y, u32 color);

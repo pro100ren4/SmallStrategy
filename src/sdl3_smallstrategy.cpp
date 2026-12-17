@@ -8,13 +8,14 @@
 #include "smallstrategy.h"
 
 
-// TODO:
-
 static u32 framebuffer_data[SCREEN_WIDTH * SCREEN_HEIGHT];
 
+//
 // NOTE: Здесь места на 1 секунду звука или на 60/30 кадров игры. Учитывая, что
 // мы будем записывать туда данные каждый кадр, то как будто этого должно
 // хватить
+// -- Ren4 (18.12.2026)
+// 
 f32 soundbuffer_data[SAMPLE_RATE * CHANNELS_NUMBER];
 
 int main(int argc, char* argv[]) {
@@ -27,7 +28,7 @@ int main(int argc, char* argv[]) {
   framebuffer.width =  SCREEN_WIDTH;
   framebuffer.height = SCREEN_HEIGHT;
 
-  SoundBuffer soundbuffer = {};
+  GameSoundBuffer soundbuffer = {};
   soundbuffer.data = soundbuffer_data;
   soundbuffer.capacity = SAMPLE_RATE * CHANNELS_NUMBER;
   soundbuffer.count = 0;
@@ -105,8 +106,11 @@ int main(int argc, char* argv[]) {
       if (event.type == SDL_EVENT_QUIT) {
         running = false;
       }
+      //
       // TODO: Создать input_state или что-то подобное, чтобы передавать в
       // game_update_and_render
+      // -- Ren4 (18.12.2026)
+      // 
     }
 
     u64 ticks = SDL_GetTicks();
@@ -115,11 +119,24 @@ int main(int argc, char* argv[]) {
 
 #if 0
     {
+      //
       // FIXME: Ебанный рот этого казино блять. У аудио системы непостоянная
       // скорость вопспроизведения из-за чего хуй поймешь сколько надо
       // дописывать сэмплов в буфер звука. Проблема еще в том, что неясно,
       // когда лучше записывать сэмплы в буфер. ААААААААААААА!!!
       // -- Ren4 (16.12.2026)
+      // 
+      // NOTE: Возможно это следует выделить в отдельный поток, чтобы аудио
+      // система сама просила сколько ей нужно сэмплов. Но это тоже такое
+      // потому что в момент когда аудиосистема дернет обратный вызов 
+      // мы можем быть не готовы выводить звук.
+      // -- Ren4 (17.12.2026)
+      //
+      // TODO: Возможно следует внедрить некоторые практики описанные в видео
+      // "Lessons Learned from a Decade of Audio Programming" из GDC
+      // https://www.youtube.com/watch?v=Vjm--AqG04Y
+      // -- Ren4 (18.12.2026)
+      //
       const int bytes_per_frame =
         (SAMPLE_RATE / FPS) * CHANNELS_NUMBER * 6 * (int)sizeof(f32);
       int queued_prev = queued; 
