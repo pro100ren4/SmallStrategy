@@ -76,8 +76,8 @@ void fill_sound_buffer(GameSoundBuffer *sb) {
   Assert(sb->capacity > sb->count);
   
   static int sample_index = 0;
-  int volume = 1000;  
-  int frequency = 440;  
+  // int volume = 1000;  
+  // int frequency = 440;  
 
   for (int i = 0; i < sb->count; i += 1) {
     // NOTE: Пока мы не используем звук, т.к. он нуждается в значительной
@@ -92,14 +92,54 @@ void fill_sound_buffer(GameSoundBuffer *sb) {
 
 }
 
+void game_update_and_render(GameMemory *mem,
+                            GameInput *input,
+                            FrameBuffer *fb,
+                            GameSoundBuffer *sb,
+                            u64 time)
+{
 
-void game_update_and_render(FrameBuffer *fb, GameSoundBuffer *sb, u64 time) { 
   render_gradient(fb);
 
   Color rect_color = {};
   rect_color.data = 0xFFFF0000;
-  framebuffer_draw_rectangle(fb, 40, 40, 80, 80, rect_color);
 
+
+  if (input->lmb.pressed) { 
+    rect_color.data = 0xFF00FFFF;
+    framebuffer_draw_rectangle(fb, 10, 10, 20, 20, rect_color);
+  }
+  if (input->rmb.pressed) { 
+    rect_color.data = 0xFFFFFF00;
+    framebuffer_draw_rectangle(fb, 25, 10, 35, 20, rect_color);
+  }
+  if (input->mmb.pressed) { 
+    rect_color.data = 0xFFFFFFFF;
+    framebuffer_draw_rectangle(fb, 30, 10, 40, 20, rect_color);
+  }
+
+  // FIXME: При зажатии клавиши она зажимается не сразу, а сначала нажимается
+  // на один кадр, потом отпускается и потом уже зажимается пока ее не
+  // отпустят
+  // -- Ren4 (19.12.2026)
+  if (input->up.pressed) { 
+    rect_color.data = 0xFFFFFFFF;
+    framebuffer_draw_rectangle(fb, 10, 30, 20, 40, rect_color);
+  }
+  if (input->down.pressed) { 
+    rect_color.data = 0xFFFFFFFF;
+    framebuffer_draw_rectangle(fb, 30, 30, 40, 40, rect_color);
+  }
+  if (input->left.pressed) { 
+    rect_color.data = 0xFFFFFFFF;
+    framebuffer_draw_rectangle(fb, 50, 30, 60, 40, rect_color);
+  }
+  if (input->right.pressed) { 
+    rect_color.data = 0xFFFFFFFF;
+    framebuffer_draw_rectangle(fb, 70, 30, 80, 40, rect_color);
+  }
+
+  
 
   fill_sound_buffer(sb);
 }

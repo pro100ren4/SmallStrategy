@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 
 #include <SDL3/SDL.h>
 
@@ -15,6 +16,10 @@ static u32 framebuffer_data[SCREEN_WIDTH * SCREEN_HEIGHT];
 // мы будем записывать туда данные каждый кадр, то как будто этого должно
 // хватить
 // -- Ren4 (18.12.2026)
+//
+// TODO: Возможно это следует выделить в одну большую аллокацию вначале игры
+// где будет память самой игры, и пямять для кадра и звука.
+// -- Ren4 (19.12.2026)
 // 
 f32 soundbuffer_data[SAMPLE_RATE * CHANNELS_NUMBER];
 
@@ -94,28 +99,79 @@ int main(int argc, char* argv[]) {
 
   SDL_ResumeAudioStreamDevice(stream);
 
+  GameMemory game_memory = {};
+  game_memory.data = malloc(Gb(4)); // PERF: Это проиходит довольно долго.
+                                    // Заменить на VirtualAlloc?
+                                    // -- Ren4 (19.12.2026)
+  game_memory.capacity = Gb(4);
+  game_memory.count = 0;
 
   bool running = true;
   SDL_Event event;
-  int queued = 0;
+  // int queued = 0;
   while (running) {
 
     u64 frame_start_ns = SDL_GetTicksNS();
 
+    GameInput input = {};
+
+    // 
+    // TODO: Подумать над тем, чтобы обрабатывать ввод как это сделано в
+    // handmade hero, когда считается количество полупереходов
+    // -- Ren4 (18.12.2026)
+    //
+    // TODO: Добавить реплей-файлы для ввода, чтобы можно было записать ввод
+    // пользователя и вопсроизводить его
+    // -- Ren4 (19.12.2026)
+    //
     while (SDL_PollEvent(&event)) {
       if (event.type == SDL_EVENT_QUIT) {
         running = false;
       }
+      if (event.type == SDL_EVENT_KEY_DOWN) {
+        switch (event.key.scancode) {
+          case SDL_SCANCODE_W:
+            input.up.pressed = event.key.down;
+            break;
+          case SDL_SCANCODE_A:
+            input.left.pressed = event.key.down;
+            break;
+          case SDL_SCANCODE_S:
+            input.down.pressed = event.key.down;
+            break;
+          case SDL_SCANCODE_D:
+            input.right.pressed = event.key.down;
+            break;
+        }
+      }
+
+      SDL_MouseButtonFlags mouse_flags = 0;
+      float x = 0;
+      float y = 0;
+      mouse_flags = SDL_GetMouseState(&x, &y);
+    
+      input.cursor_x = x;
+      input.cursor_y = y;
+
+      input.lmb.pressed = (mouse_flags & SDL_BUTTON_LMASK) != 0;
+      input.mmb.pressed = (mouse_flags & SDL_BUTTON_MMASK) != 0;
+      input.rmb.pressed = (mouse_flags & SDL_BUTTON_RMASK) != 0;
+
       //
-      // TODO: Создать input_state или что-то подобное, чтобы передавать в
-      // game_update_and_render
+      // TODO: Сделать так, чтобы при переключении на геймпад курсор появлялся
+      // в центре экрана и обрабатывать это отдельно.
       // -- Ren4 (18.12.2026)
       // 
     }
 
     u64 ticks = SDL_GetTicks();
 
-    game_update_and_render(&framebuffer, &soundbuffer, ticks);
+    game_update_and_render(
+        &game_memory,
+        &input,
+        &framebuffer,
+        &soundbuffer,
+        ticks);
 
 #if 0
     {
@@ -177,18 +233,12 @@ int main(int argc, char* argv[]) {
         stream,
         soundbuffer.data,
         soundbuffer.count);
-    
+
     u64 frame_elapsed_ns = SDL_GetTicksNS() - frame_start_ns;  
     if (frame_elapsed_ns < FRAME_TIME_NS) {
-        SDL_DelayNS(FRAME_TIME_NS - frame_elapsed_ns);
+      SDL_DelayNS(FRAME_TIME_NS - frame_elapsed_ns);
     }
-    u64 frame_elapsed_ns_after_sleep = SDL_GetTicksNS() - frame_start_ns;  
-    // printf("dt: %.4f, frame time: %.4f, FRAME_TIME %.4f\n",
-    //        frame_elapsed_ns_after_sleep / 1000000.0,
-    //        frame_elapsed_ns / 1000000.0,
-    //        FRAME_TIME_NS / 1000000.0);
-    
-    
+    // u64 frame_elapsed_ns_after_sleep = SDL_GetTicksNS() - frame_start_ns;  
 
   }
 

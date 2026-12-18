@@ -20,6 +20,11 @@
 #define ArraySize(array) (sizeof(array) / sizeof(array[0])
 #define Assert(expr) if (!(expr)) { *((int *)0) = 0; }
 
+#define Kb(n) ((n) * 1024LL)
+#define Mb(n) (Kb(n) * 1024LL)
+#define Gb(n) (Mb(n) * 1024LL)
+#define Tb(n) (gb(n) * 1024LL)
+
 
 #include <cstdint>
 typedef int8_t  i8;
@@ -50,6 +55,12 @@ struct GameSoundBuffer {
   int count = 0;
 };
 
+struct GameMemory { 
+  void *data = NULL;
+  u64 capacity = 0;
+  u64 count = 0;
+};
+
 union Color {
   u32 data; // 0x AA BB GG RR
   struct {
@@ -62,16 +73,28 @@ struct ButtonState {
 };
 
 struct GameInput {
-  int cursor_x;
-  int cursor_y;
+  float cursor_x;
+  float cursor_y;
 
-  ButtonState buttons[32];
+  union {
+    ButtonState buttons[7];
+    struct { 
+      ButtonState up;
+      ButtonState down;
+      ButtonState left;
+      ButtonState right;
+      
+      ButtonState lmb;
+      ButtonState mmb;
+      ButtonState rmb;
+    };
+  };
 };
 
-void game_update_and_render(FrameBuffer *fb, GameSoundBuffer *sb, u64 time);
+void game_update_and_render(GameMemory *mem, GameInput *input, FrameBuffer *fb, GameSoundBuffer *sb, u64 time);
 
-void r_draw_pixel(FrameBuffer *fb, int x, int y, Color c);
-void r_draw_pixel(FrameBuffer *fb, int x, int y, u32 color);
-void r_draw_rectangle(FrameBuffer *fb, int x0, int y0, int x1, int y1, Color c);
-void r_clear(FrameBuffer *fb, Color c);
-void r_draw_circle(FrameBuffer *fb, int cx, int cy, int radius, Color c);
+void framebuffer_draw_pixel(FrameBuffer *fb, int x, int y, Color c);
+void framebuffer_draw_pixel(FrameBuffer *fb, int x, int y, u32 color);
+void framebuffer_draw_rectangle(FrameBuffer *fb, int x0, int y0, int x1, int y1, Color c);
+void framebuffer_clear(FrameBuffer *fb, Color c);
+void framebuffer_draw_circle(FrameBuffer *fb, int cx, int cy, int radius, Color c);
