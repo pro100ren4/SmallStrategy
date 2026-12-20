@@ -118,10 +118,6 @@ void game_update_and_render(GameMemory *mem,
     framebuffer_draw_rectangle(fb, 30, 10, 40, 20, rect_color);
   }
 
-  // FIXME: При зажатии клавиши она зажимается не сразу, а сначала нажимается
-  // на один кадр, потом отпускается и потом уже зажимается пока ее не
-  // отпустят
-  // -- Ren4 (19.12.2026)
   if (input->up.pressed) { 
     rect_color.data = 0xFFFFFFFF;
     framebuffer_draw_rectangle(fb, 10, 30, 20, 40, rect_color);
@@ -139,7 +135,26 @@ void game_update_and_render(GameMemory *mem,
     framebuffer_draw_rectangle(fb, 70, 30, 80, 40, rect_color);
   }
 
-  
+  int tilemap[9][17] = {
+    {1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+    {1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1},
+  }
+
+
+  for (int tile_y = 0; tile_y < 9; tile_y++) { 
+    for (int tile_x = 0; tile_x < 9; tile_x++) { 
+      if (tilemap[tile_y][tile_x]) { 
+      } else {
+      }
+    }
+  }
 
   fill_sound_buffer(sb);
 }

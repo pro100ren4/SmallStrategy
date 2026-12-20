@@ -109,11 +109,11 @@ int main(int argc, char* argv[]) {
   bool running = true;
   SDL_Event event;
   // int queued = 0;
+  GameInput input = {};
   while (running) {
 
     u64 frame_start_ns = SDL_GetTicksNS();
 
-    GameInput input = {};
 
     // 
     // TODO: Подумать над тем, чтобы обрабатывать ввод как это сделано в
@@ -128,7 +128,7 @@ int main(int argc, char* argv[]) {
       if (event.type == SDL_EVENT_QUIT) {
         running = false;
       }
-      if (event.type == SDL_EVENT_KEY_DOWN) {
+      if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) {
         switch (event.key.scancode) {
           case SDL_SCANCODE_W:
             input.up.pressed = event.key.down;
